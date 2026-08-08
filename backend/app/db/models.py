@@ -29,3 +29,35 @@ class Task(SQLModel, table=True):
     completed: bool = Field(default=False, index=True, nullable=False)
     created_at: datetime = Field(default_factory=_utcnow, nullable=False)
     updated_at: datetime = Field(default_factory=_utcnow, nullable=False)
+
+
+class Conversation(SQLModel, table=True):
+    """An ongoing chat exchange between one user and the assistant.
+
+    Phase III (005-ai-chatbot-mcp) — Constitution IV, data-model.md.
+    """
+
+    __tablename__ = "conversations"
+
+    id: int | None = Field(default=None, primary_key=True)
+    user_id: str = Field(index=True, nullable=False, description="Owning user's identity")
+    created_at: datetime = Field(default_factory=_utcnow, nullable=False)
+    updated_at: datetime = Field(default_factory=_utcnow, nullable=False)
+
+
+class Message(SQLModel, table=True):
+    """A single turn (user or assistant) within a Conversation.
+
+    Phase III (005-ai-chatbot-mcp) — Constitution IV, data-model.md.
+    """
+
+    __tablename__ = "messages"
+
+    id: int | None = Field(default=None, primary_key=True)
+    conversation_id: int = Field(
+        index=True, nullable=False, foreign_key="conversations.id"
+    )
+    user_id: str = Field(nullable=False, description="Denormalized owner check (FR-007)")
+    role: str = Field(nullable=False, description='"user" or "assistant"')
+    content: str = Field(nullable=False)
+    created_at: datetime = Field(default_factory=_utcnow, nullable=False)

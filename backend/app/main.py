@@ -9,14 +9,22 @@ database errors are ever returned to a client.
 import logging
 import os
 
+from agents import set_tracing_disabled
 from fastapi import FastAPI, HTTPException, Request, status
 from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 
+from app.routes.chat import router as chat_router
 from app.routes.tasks import router as tasks_router
 
 logger = logging.getLogger("app")
+
+# This project deliberately has no OPENAI_API_KEY (005-ai-chatbot-mcp uses
+# Gemini via the OpenAI Agents SDK's OpenAI-compatible client, not OpenAI's
+# own API — research.md R4/R8). Disable the SDK's default trace export to
+# OpenAI's platform so it doesn't warn/attempt that on every request.
+set_tracing_disabled(True)
 
 app = FastAPI(title="Todo Task Management REST API", version="0.1.0")
 
@@ -74,6 +82,7 @@ async def unhandled_exception_handler(_: Request, exc: Exception) -> JSONRespons
 
 
 app.include_router(tasks_router)
+app.include_router(chat_router)
 
 
 @app.get("/health", tags=["health"])

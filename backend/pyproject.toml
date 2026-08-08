@@ -11,6 +11,9 @@ dependencies = [
     "pyjwt>=2.9.0",
     "pydantic-settings>=2.6.0",
     "alembic>=1.13.0",
+    "openai-agents>=0.19.4",
+    "mcp>=1.29.0",
+    "openai>=2.53.0",
 ]
 
 [project.optional-dependencies]

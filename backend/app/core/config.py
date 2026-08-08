@@ -3,6 +3,11 @@
 Reads DATABASE_URL and BETTER_AUTH_SECRET exclusively from the process
 environment (pydantic-settings also loads `backend/.env` for local dev). No
 secret is ever hardcoded here — Constitution IV / research.md.
+
+`google_api_key` is optional here (empty default) so the app and its test
+suite can start up without it — only `app.agents.chat_agent`'s real Gemini
+client construction needs it, and tests never reach that path (they inject
+a stubbed agent turn — specs/005-ai-chatbot-mcp/research.md R7/R12).
 """
 
 from functools import lru_cache
@@ -23,6 +28,12 @@ class Settings(BaseSettings):
     database_url: str
     better_auth_secret: str
     jwt_algorithm: str = "HS256"
+
+    # Chatbot (Phase III / 005-ai-chatbot-mcp) — Gemini via the OpenAI
+    # Agents SDK's OpenAI-compatible client, per research.md R4/R8.
+    # Deliberately NOT `openai_api_key` — OpenAI's own API is not used.
+    google_api_key: str = ""
+    gemini_model: str = "gemini-2.5-flash"
 
     @property
     def sqlalchemy_database_url(self) -> str:

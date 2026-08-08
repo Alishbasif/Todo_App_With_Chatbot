@@ -21,6 +21,7 @@ from sqlmodel import Session
 from app.core.config import get_settings
 from app.db.session import engine, get_session
 from app.main import app
+from app.services import chat_service
 
 _settings = get_settings()
 
@@ -63,3 +64,37 @@ def make_token(user_id: str) -> str:
 def auth_headers(user_id: str) -> dict[str, str]:
     """Authorization header for `user_id`."""
     return {"Authorization": f"Bearer {make_token(user_id)}"}
+
+
+class FakeAgentTurns:
+    """Test double for `chat_service._run_agent` (research.md R7/R12).
+
+    Lets a test script one `AgentTurnResult` per call (or repeat the last
+    one indefinitely) without ever touching the real Agents SDK, Gemini, or
+    a live network call. Every call's `(user_id, agent_input)` is recorded
+    so tests can assert on what history/user_id chat_service actually
+    passed through (e.g. multi-turn context, US7).
+    """
+
+    def __init__(self) -> None:
+        self.calls: list[dict[str, object]] = []
+        self._queue: list[chat_service.AgentTurnResult] = []
+
+    def queue(self, *, final_output: str, tool_calls: list[dict] | None = None) -> None:
+        self._queue.append(
+            chat_service.AgentTurnResult(final_output=final_output, tool_calls=tool_calls or [])
+        )
+
+    async def __call__(self, user_id: str, agent_input: list[dict]) -> chat_service.AgentTurnResult:
+        self.calls.append({"user_id": user_id, "agent_input": agent_input})
+        if self._queue:
+            return self._queue.pop(0)
+        return chat_service.AgentTurnResult(final_output="OK", tool_calls=[])
+
+
+@pytest.fixture
+def fake_agent_turn(monkeypatch: pytest.MonkeyPatch) -> FakeAgentTurns:
+    """Replace `chat_service._run_agent` with a controllable, recording fake."""
+    fake = FakeAgentTurns()
+    monkeypatch.setattr(chat_service, "_run_agent", fake)
+    return fake
